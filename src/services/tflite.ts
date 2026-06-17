@@ -28,15 +28,11 @@ export function useBirdModel() {
   return useTensorflowModel(MODEL_ASSET, []);
 }
 
-export async function runInference(
-  model: TfliteModel | undefined,
-  photoUri: string,
-  topK = 5
-): Promise<Prediction[]> {
-  if (!model) throw new Error("Model not loaded");
-
-  const labels = await loadLabels();
-
+// Run the model on a single photo and return the full raw score vector.
+async function inferScores(
+  model: TfliteModel,
+  photoUri: string
+): Promise<Float32Array> {
   // Resize photo to 224x224 JPEG
   const { uri: resizedUri } = await ImageManipulator.manipulateAsync(
     photoUri,
@@ -61,8 +57,15 @@ export async function runInference(
 
   // runSync expects ArrayBuffer[]; output is also ArrayBuffer[]
   const output = model.runSync([float32.buffer as ArrayBuffer]);
-  const scores = new Float32Array(output[0]);
+  return new Float32Array(output[0]);
+}
 
+// Turn a raw score vector into the top-K labelled predictions.
+function scoresToPredictions(
+  scores: Float32Array,
+  labels: string[],
+  topK: number
+): Prediction[] {
   const indexed = Array.from(scores).map((score, i) => ({ index: i, score }));
   indexed.sort((a, b) => b.score - a.score);
 
@@ -71,4 +74,49 @@ export async function runInference(
     species: labels[index] ?? `Class ${index}`,
     confidence: Math.round(score * 100),
   }));
+}
+
+export async function runInference(
+  model: TfliteModel | undefined,
+  photoUri: string,
+  topK = 5
+): Promise<Prediction[]> {
+  if (!model) throw new Error("Model not loaded");
+
+  const labels = await loadLabels();
+  const scores = await inferScores(model, photoUri);
+  return scoresToPredictions(scores, labels, topK);
+}
+
+// Run inference across one or more photos of the same bird and ensemble the
+// results by averaging the per-photo score vectors. A single photo behaves
+// identically to runInference; additional photos smooth out bad angles, blur,
+// or lighting on any one shot, which improves accuracy.
+export async function runInferenceMulti(
+  model: TfliteModel | undefined,
+  photoUris: string[],
+  topK = 5
+): Promise<Prediction[]> {
+  if (!model) throw new Error("Model not loaded");
+  if (photoUris.length === 0) throw new Error("No photos provided");
+
+  const labels = await loadLabels();
+
+  let sum: Float32Array | null = null;
+  for (const uri of photoUris) {
+    const scores = await inferScores(model, uri);
+    if (sum === null) {
+      sum = new Float32Array(scores.length);
+    }
+    for (let i = 0; i < scores.length; i++) {
+      sum[i] += scores[i];
+    }
+  }
+
+  const avg = sum!;
+  for (let i = 0; i < avg.length; i++) {
+    avg[i] /= photoUris.length;
+  }
+
+  return scoresToPredictions(avg, labels, topK);
 }

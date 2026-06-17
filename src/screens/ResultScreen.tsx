@@ -31,10 +31,15 @@ import { useTheme } from "../theme";
 import { CLASS_IDS } from "../services/class-ids";
 
 export function ResultScreen({ navigation, route }: any) {
-  const { photoUri, predictions }: { photoUri: string; predictions: Prediction[] } =
+  const {
+    photoUri,
+    photoUris,
+    predictions,
+  }: { photoUri: string; photoUris?: string[]; predictions: Prediction[] } =
     route.params;
   const theme = useTheme();
   const [aspectRatio, setAspectRatio] = useState<number>(1);
+  const extraShots = (photoUris ?? []).length > 1 ? photoUris! : [];
 
   useEffect(() => {
     if (!photoUri) return;
@@ -65,6 +70,27 @@ export function ResultScreen({ navigation, route }: any) {
           resizeMode="contain"
         />
 
+        {extraShots.length > 0 && (
+          <View style={styles.shotsRow}>
+            <Text style={[styles.shotsNote, { color: theme.text }]}>
+              Averaged across {extraShots.length} photos for accuracy
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.shotsStrip}
+            >
+              {extraShots.map((uri) => (
+                <Image
+                  key={uri}
+                  source={{ uri }}
+                  style={[styles.shotThumb, { backgroundColor: theme.photoPlaceholder }]}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
         <View style={styles.predictions}>
           {predictions.map((p, i) => (
             <PredictionRow
@@ -94,6 +120,22 @@ const styles = StyleSheet.create({
   scroll: { paddingBottom: 32 },
   photo: {
     alignSelf: "center",
+  },
+  shotsRow: { paddingTop: 16 },
+  shotsNote: {
+    paddingHorizontal: 16,
+    fontSize: 13,
+    opacity: 0.7,
+    marginBottom: 8,
+  },
+  shotsStrip: {
+    paddingHorizontal: 16,
+    gap: 8,
+  },
+  shotThumb: {
+    width: 64,
+    height: 64,
+    borderRadius: 8,
   },
   predictions: { paddingHorizontal: 16, paddingTop: 20 },
   retakeButton: {

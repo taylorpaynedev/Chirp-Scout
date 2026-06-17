@@ -3,18 +3,24 @@ import * as ImagePicker from "expo-image-picker";
 import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Image,
+  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from "react-native";
-import { useBirdModel, runInference } from "../services/tflite";
+import { useBirdModel, runInference, runInferenceMulti } from "../services/tflite";
 import { useTheme } from "../theme";
+
+const MAX_SHOTS = 8;
 
 export function CameraScreen({ navigation }: any) {
   const cameraRef = useRef<CameraView>(null);
   const [permission, requestPermission] = useCameraPermissions();
   const [capturing, setCapturing] = useState(false);
+  const [identifying, setIdentifying] = useState(false);
+  const [shots, setShots] = useState<string[]>([]);
   const birdModel = useBirdModel();
   const model = birdModel.state === "loaded" ? birdModel.model : undefined;
   const state = birdModel.state;
@@ -42,25 +48,51 @@ export function CameraScreen({ navigation }: any) {
     );
   }
 
+  const busy = capturing || identifying;
+  const atMaxShots = shots.length >= MAX_SHOTS;
+
   async function handleCapture() {
-    if (!cameraRef.current || capturing) return;
+    if (!cameraRef.current || busy || atMaxShots) return;
     setCapturing(true);
     try {
       const photo = await cameraRef.current.takePictureAsync({ quality: 0.8 });
       if (!photo) return;
-
-      const predictions = await runInference(model, photo.uri);
-      navigation.navigate("Result", { photoUri: photo.uri, predictions });
+      setShots((prev) => [...prev, photo.uri]);
     } catch (err) {
-      console.error("Inference error", err);
+      console.error("Capture error", err);
     } finally {
       setCapturing(false);
     }
   }
 
+  // Run inference over every captured shot and ensemble the results. One shot
+  // behaves like a single-photo identify; more shots improve accuracy.
+  async function handleIdentify() {
+    if (busy || shots.length === 0) return;
+    setIdentifying(true);
+    try {
+      const predictions = await runInferenceMulti(model, shots);
+      navigation.navigate("Result", {
+        photoUri: shots[0],
+        photoUris: shots,
+        predictions,
+      });
+      setShots([]);
+    } catch (err) {
+      console.error("Inference error", err);
+    } finally {
+      setIdentifying(false);
+    }
+  }
+
+  function handleRemoveShot(uri: string) {
+    if (busy) return;
+    setShots((prev) => prev.filter((u) => u !== uri));
+  }
+
   async function handlePickFromLibrary() {
-    if (capturing) return;
-    setCapturing(true);
+    if (busy) return;
+    setIdentifying(true);
     try {
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
@@ -74,7 +106,7 @@ export function CameraScreen({ navigation }: any) {
     } catch (err) {
       console.error("Inference error", err);
     } finally {
-      setCapturing(false);
+      setIdentifying(false);
     }
   }
 
@@ -91,19 +123,59 @@ export function CameraScreen({ navigation }: any) {
         {state === "error" && (
           <Text style={styles.loadingText}>Model not available — train and add bird_model.tflite</Text>
         )}
+
+        {shots.length > 0 ? (
+          <>
+            <Text style={styles.hintText}>
+              {atMaxShots
+                ? `${MAX_SHOTS} shots (max) — averaged for accuracy`
+                : shots.length === 1
+                ? "Add more shots for better accuracy"
+                : `${shots.length} shots — averaged for accuracy`}
+            </Text>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={styles.thumbScroll}
+              contentContainerStyle={styles.thumbStrip}
+            >
+              {shots.map((uri) => (
+                <TouchableOpacity
+                  key={uri}
+                  style={styles.thumbWrap}
+                  onPress={() => handleRemoveShot(uri)}
+                  disabled={busy}
+                >
+                  <Image source={{ uri }} style={styles.thumb} />
+                  <View style={styles.thumbRemove}>
+                    <Text style={styles.thumbRemoveText}>×</Text>
+                  </View>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          </>
+        ) : (
+          <Text style={styles.hintText}>
+            Tap to capture — take one or several shots
+          </Text>
+        )}
+
         <View style={styles.controls}>
           <TouchableOpacity
-            style={[styles.libraryButton, (!modelReady || capturing) && styles.captureButtonDisabled]}
+            style={[styles.libraryButton, (!modelReady || busy) && styles.captureButtonDisabled]}
             onPress={handlePickFromLibrary}
-            disabled={!modelReady || capturing}
+            disabled={!modelReady || busy}
           >
             <Text style={styles.libraryButtonText}>Library</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
-            style={[styles.captureButton, (!modelReady || capturing) && styles.captureButtonDisabled]}
+            style={[
+              styles.captureButton,
+              (!modelReady || busy || atMaxShots) && styles.captureButtonDisabled,
+            ]}
             onPress={handleCapture}
-            disabled={!modelReady || capturing}
+            disabled={!modelReady || busy || atMaxShots}
           >
             {capturing ? (
               <ActivityIndicator color="#fff" size="small" />
@@ -112,7 +184,22 @@ export function CameraScreen({ navigation }: any) {
             )}
           </TouchableOpacity>
 
-          <View style={styles.libraryButton} />
+          <TouchableOpacity
+            style={[
+              styles.identifyButton,
+              (!modelReady || busy || shots.length === 0) && styles.captureButtonDisabled,
+            ]}
+            onPress={handleIdentify}
+            disabled={!modelReady || busy || shots.length === 0}
+          >
+            {identifying ? (
+              <ActivityIndicator color="#fff" size="small" />
+            ) : (
+              <Text style={styles.identifyText}>
+                {shots.length > 0 ? `Identify (${shots.length})` : "Identify"}
+              </Text>
+            )}
+          </TouchableOpacity>
         </View>
       </View>
     </View>
@@ -146,11 +233,66 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: "600",
   },
+  identifyButton: {
+    width: 72,
+    paddingVertical: 12,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  identifyText: {
+    color: "#fff",
+    fontSize: 14,
+    fontWeight: "700",
+  },
   loadingText: {
     color: "#fff",
     marginBottom: 12,
     fontSize: 14,
     opacity: 0.8,
+  },
+  hintText: {
+    color: "#fff",
+    marginBottom: 12,
+    fontSize: 13,
+    opacity: 0.7,
+  },
+  thumbScroll: {
+    width: "100%",
+    maxHeight: 68,
+  },
+  thumbStrip: {
+    paddingHorizontal: 16,
+    paddingVertical: 6,
+    gap: 8,
+    alignItems: "center",
+  },
+  thumbWrap: {
+    width: 56,
+    height: 56,
+  },
+  thumb: {
+    width: 56,
+    height: 56,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.5)",
+  },
+  thumbRemove: {
+    position: "absolute",
+    top: -6,
+    right: -6,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: "rgba(0,0,0,0.75)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  thumbRemoveText: {
+    color: "#fff",
+    fontSize: 14,
+    lineHeight: 16,
+    fontWeight: "700",
   },
   captureButton: {
     width: 72,
