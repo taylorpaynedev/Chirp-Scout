@@ -4,28 +4,23 @@
     "slug": "BirdApp",
     "version": "1.0.0",
     "orientation": "portrait",
-    "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.BirdApp"
+      "bundleIdentifier": "com.anonymous.BirdApp",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
-      "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
-      },
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO"
-      ]
+      ],
+      "package": "com.anonymous.BirdApp"
     },
-    "web": {
-      "favicon": "./assets/favicon.png"
-    },
+    "web": {},
     "plugins": [
       "expo-dev-client",
       "expo-sqlite",
@@ -38,6 +33,11 @@
       "assets/**",
       "assets/model/**",
       "assets/thumbnails/**/*"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "123d487f-3e6e-480d-af5b-edaa4f431a7e"
+      }
+    }
   }
 }
