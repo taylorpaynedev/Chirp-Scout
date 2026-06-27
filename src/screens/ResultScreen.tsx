@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   Dimensions,
   Image,
+  ImageBackground,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -9,6 +10,8 @@ import {
   TouchableOpacity,
   View,
 } from "react-native";
+
+const RESULT_BACKGROUND = require("../../assets/images/result-background.png");
 
 const SCREEN_WIDTH = Dimensions.get("window").width;
 const MAX_PHOTO_HEIGHT = Dimensions.get("window").height * 0.4;
@@ -58,8 +61,13 @@ export function ResultScreen({ navigation, route }: any) {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-      <ScrollView contentContainerStyle={styles.scroll}>
+    <ImageBackground
+      source={RESULT_BACKGROUND}
+      style={styles.background}
+      resizeMode="cover"
+    >
+      <SafeAreaView style={styles.container}>
+        <ScrollView contentContainerStyle={styles.scroll}>
         <Image
           source={{ uri: photoUri }}
           style={[
@@ -110,13 +118,15 @@ export function ResultScreen({ navigation, route }: any) {
             Take Another Photo
           </Text>
         </TouchableOpacity>
-      </ScrollView>
-    </SafeAreaView>
+        </ScrollView>
+      </SafeAreaView>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  background: { flex: 1 },
+  container: { flex: 1, backgroundColor: "transparent" },
   scroll: { paddingBottom: 32 },
   photo: {
     alignSelf: "center",

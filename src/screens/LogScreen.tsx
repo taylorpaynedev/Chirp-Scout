@@ -2,6 +2,7 @@ import React, { useCallback } from "react";
 import {
   FlatList,
   Image,
+  ImageBackground,
   SafeAreaView,
   StyleSheet,
   Text,
@@ -12,6 +13,8 @@ import { useApp } from "../context/AppContext";
 import { deleteSighting, Sighting } from "../services/db";
 import { CLASS_IDS } from "../services/class-ids";
 import { useTheme } from "../theme";
+
+const RESULT_BACKGROUND = require("../../assets/images/result-background.png");
 
 export function LogScreen({ navigation }: any) {
   const { sightings, refreshSightings } = useApp();
@@ -74,31 +77,44 @@ export function LogScreen({ navigation }: any) {
 
   if (sightings.length === 0) {
     return (
-      <SafeAreaView style={[styles.empty, { backgroundColor: theme.background }]}>
-        <Text style={[styles.emptyText, { color: theme.text }]}>No sightings yet.</Text>
-        <Text style={[styles.emptySubText, { color: theme.textSubtle }]}>
-          Identify a bird to save it here.
-        </Text>
-      </SafeAreaView>
+      <ImageBackground
+        source={RESULT_BACKGROUND}
+        style={styles.background}
+        resizeMode="cover"
+      >
+        <SafeAreaView style={styles.empty}>
+          <Text style={[styles.emptyText, { color: theme.text }]}>No sightings yet.</Text>
+          <Text style={[styles.emptySubText, { color: theme.textSubtle }]}>
+            Identify a bird to save it here.
+          </Text>
+        </SafeAreaView>
+      </ImageBackground>
     );
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
-      <FlatList
-        data={sightings}
-        keyExtractor={(s) => String(s.id)}
-        renderItem={renderItem}
-        contentContainerStyle={styles.list}
-        onRefresh={refreshSightings}
-        refreshing={false}
-      />
-    </SafeAreaView>
+    <ImageBackground
+      source={RESULT_BACKGROUND}
+      style={styles.background}
+      resizeMode="cover"
+    >
+      <SafeAreaView style={styles.container}>
+        <FlatList
+          data={sightings}
+          keyExtractor={(s) => String(s.id)}
+          renderItem={renderItem}
+          contentContainerStyle={styles.list}
+          onRefresh={refreshSightings}
+          refreshing={false}
+        />
+      </SafeAreaView>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  background: { flex: 1 },
+  container: { flex: 1, backgroundColor: "transparent" },
   list: { padding: 16, gap: 12 },
   card: {
     flexDirection: "row",
@@ -113,7 +129,7 @@ const styles = StyleSheet.create({
   meta: { fontSize: 13 },
   delete: { padding: 12 },
   deleteText: { fontSize: 16 },
-  empty: { flex: 1, alignItems: "center", justifyContent: "center" },
+  empty: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: "transparent" },
   emptyText: { fontSize: 18, fontWeight: "600" },
   emptySubText: { fontSize: 14, marginTop: 6 },
 });

@@ -85,7 +85,7 @@ npm install
 
 ```bash
 # Terminal 1 — Metro dev server (leave it running)
-LANG=en_US.UTF-8 npx expo start
+`LANG=en_US.UTF-8 npx expo start`
 ```
 
 ```bash

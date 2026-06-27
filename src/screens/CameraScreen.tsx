@@ -4,6 +4,8 @@ import React, { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  ImageBackground,
+  SafeAreaView,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,6 +16,8 @@ import { useBirdModel, runInference, runInferenceMulti } from "../services/tflit
 import { useTheme } from "../theme";
 
 const MAX_SHOTS = 8;
+
+const SCREEN_BACKGROUND = require("../../assets/images/result-background.png");
 
 export function CameraScreen({ navigation }: any) {
   const cameraRef = useRef<CameraView>(null);
@@ -27,13 +31,15 @@ export function CameraScreen({ navigation }: any) {
   const theme = useTheme();
 
   if (!permission) {
-    return <View style={[styles.center, { backgroundColor: theme.background }]} />;
+    return (
+      <ImageBackground source={SCREEN_BACKGROUND} style={styles.center} resizeMode="cover" />
+    );
   }
 
   if (!permission.granted) {
     return (
-      <View style={[styles.center, { backgroundColor: theme.background }]}>
-        <Text style={[styles.permissionText, { color: theme.text }]}>
+      <ImageBackground source={SCREEN_BACKGROUND} style={styles.center} resizeMode="cover">
+        <Text style={styles.permissionText}>
           Camera access is required to identify birds.
         </Text>
         <TouchableOpacity
@@ -44,7 +50,7 @@ export function CameraScreen({ navigation }: any) {
             Grant Permission
           </Text>
         </TouchableOpacity>
-      </View>
+      </ImageBackground>
     );
   }
 
@@ -113,10 +119,13 @@ export function CameraScreen({ navigation }: any) {
   const modelReady = state === "loaded";
 
   return (
-    <View style={styles.container}>
-      <CameraView ref={cameraRef} style={styles.camera} facing="back" />
+    <ImageBackground source={SCREEN_BACKGROUND} style={styles.background} resizeMode="cover">
+      <SafeAreaView style={styles.container}>
+        <View style={styles.cameraCard}>
+          <CameraView ref={cameraRef} style={styles.camera} facing="back" />
+        </View>
 
-      <View style={styles.footer}>
+        <View style={styles.footer}>
         {state === "loading" && (
           <Text style={styles.loadingText}>Loading model…</Text>
         )}
@@ -178,7 +187,7 @@ export function CameraScreen({ navigation }: any) {
             disabled={!modelReady || busy || atMaxShots}
           >
             {capturing ? (
-              <ActivityIndicator color="#fff" size="small" />
+              <ActivityIndicator color={DARK_GREEN} size="small" />
             ) : (
               <View style={styles.captureInner} />
             )}
@@ -193,7 +202,7 @@ export function CameraScreen({ navigation }: any) {
             disabled={!modelReady || busy || shots.length === 0}
           >
             {identifying ? (
-              <ActivityIndicator color="#fff" size="small" />
+              <ActivityIndicator color={DARK_GREEN} size="small" />
             ) : (
               <Text style={styles.identifyText}>
                 {shots.length > 0 ? `Identify (${shots.length})` : "Identify"}
@@ -201,18 +210,31 @@ export function CameraScreen({ navigation }: any) {
             )}
           </TouchableOpacity>
         </View>
-      </View>
-    </View>
+        </View>
+      </SafeAreaView>
+    </ImageBackground>
   );
 }
 
+const DARK_GREEN = "#2f5d2c";
+
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: "#000" },
+  background: { flex: 1 },
+  container: { flex: 1, backgroundColor: "transparent" },
+  cameraCard: {
+    flex: 1,
+    marginHorizontal: 16,
+    marginTop: 16,
+    borderRadius: 24,
+    overflow: "hidden",
+    borderWidth: 3,
+    borderColor: "rgba(47,93,44,0.35)",
+    backgroundColor: "#000",
+  },
   camera: { flex: 1 },
   footer: {
-    position: "absolute",
-    bottom: 48,
-    width: "100%",
+    paddingTop: 16,
+    paddingBottom: 24,
     alignItems: "center",
   },
   controls: {
@@ -229,7 +251,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   libraryButtonText: {
-    color: "#fff",
+    color: DARK_GREEN,
     fontSize: 14,
     fontWeight: "600",
   },
@@ -240,21 +262,21 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   identifyText: {
-    color: "#fff",
+    color: DARK_GREEN,
     fontSize: 14,
     fontWeight: "700",
   },
   loadingText: {
-    color: "#fff",
+    color: DARK_GREEN,
     marginBottom: 12,
     fontSize: 14,
-    opacity: 0.8,
+    opacity: 0.9,
   },
   hintText: {
-    color: "#fff",
+    color: DARK_GREEN,
     marginBottom: 12,
     fontSize: 13,
-    opacity: 0.7,
+    opacity: 0.8,
   },
   thumbScroll: {
     width: "100%",
@@ -275,7 +297,7 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: "rgba(255,255,255,0.5)",
+    borderColor: "rgba(47,93,44,0.4)",
   },
   thumbRemove: {
     position: "absolute",
@@ -298,9 +320,9 @@ const styles = StyleSheet.create({
     width: 72,
     height: 72,
     borderRadius: 36,
-    backgroundColor: "rgba(255,255,255,0.3)",
+    backgroundColor: "rgba(255,255,255,0.6)",
     borderWidth: 4,
-    borderColor: "#fff",
+    borderColor: DARK_GREEN,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -309,10 +331,10 @@ const styles = StyleSheet.create({
     width: 52,
     height: 52,
     borderRadius: 26,
-    backgroundColor: "#fff",
+    backgroundColor: DARK_GREEN,
   },
   center: { flex: 1, alignItems: "center", justifyContent: "center", padding: 24 },
-  permissionText: { fontSize: 16, textAlign: "center", marginBottom: 20 },
+  permissionText: { fontSize: 16, textAlign: "center", marginBottom: 20, color: DARK_GREEN },
   button: {
     paddingHorizontal: 24,
     paddingVertical: 12,

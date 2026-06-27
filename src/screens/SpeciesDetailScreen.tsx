@@ -1,5 +1,6 @@
 import React from "react";
 import {
+  ImageBackground,
   SafeAreaView,
   ScrollView,
   StyleSheet,
@@ -12,6 +13,8 @@ import { Prediction } from "../services/tflite";
 import { saveSighting } from "../services/db";
 import { useApp } from "../context/AppContext";
 import { useTheme } from "../theme";
+
+const RESULT_BACKGROUND = require("../../assets/images/result-background.png");
 
 export function SpeciesDetailScreen({ navigation, route }: any) {
   const { prediction, classId }: { prediction: Prediction; classId: string } =
@@ -32,7 +35,13 @@ export function SpeciesDetailScreen({ navigation, route }: any) {
   }
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: theme.background }]}>
+    
+    <ImageBackground
+      source={RESULT_BACKGROUND}
+      style={styles.background}
+      resizeMode="cover"
+    >
+    <SafeAreaView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={[styles.header, { color: theme.text }]}>{prediction.species}</Text>
         <Text style={[styles.confidence, { color: theme.accent }]}>
@@ -68,11 +77,13 @@ export function SpeciesDetailScreen({ navigation, route }: any) {
         ) : null}
       </ScrollView>
     </SafeAreaView>
+  </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
+  background: { flex: 1 },
+  container: { flex: 1, backgroundColor: "transparent" },
   scroll: { padding: 16, paddingBottom: 40 },
   header: {
     fontSize: 22,
